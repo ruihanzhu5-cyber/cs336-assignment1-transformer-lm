@@ -1,50 +1,99 @@
-# CS336 Spring 2025 Assignment 1: Basics
+# From-Scratch Transformer Language Model
 
-For a full description of the assignment, see the assignment handout at
-[cs336_assignment1_basics.pdf](./cs336_assignment1_basics.pdf)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-Transformer-EE4C2C?logo=pytorch&logoColor=white)
+![Status](https://img.shields.io/badge/status-experimental-2ea44f)
 
-If you see any issues with the assignment handout or code, please feel free to
-raise a GitHub issue or open a pull request with a fix.
+This repository contains my implementation and experimental extension of the
+Stanford CS336 Assignment 1 codebase. I implemented the core components of a
+GPT-style decoder-only language model from first principles, trained it on
+TinyStories, and ran controlled experiments on tokenization, model capacity,
+data scale, learning rate, and training length.
 
-## Setup
+The goal was not to reproduce ChatGPT, but to understand a language model
+end to end: text becomes BPE tokens, tokens are processed by causal
+self-attention blocks, and the model learns next-token prediction.
 
-### Environment
-We manage our environments with `uv` to ensure reproducibility, portability, and ease of use.
-Install `uv` [here](https://github.com/astral-sh/uv#installation) (recommended), or run `pip install uv`/`brew install uv`.
-We recommend reading a bit about managing projects in `uv` [here](https://docs.astral.sh/uv/guides/projects/#managing-dependencies) (you will not regret it!).
+## Highlights
 
-You can now run any code in the repo using
-```sh
-uv run <python_file_path>
+- Implemented a byte-level BPE tokenizer with special-token handling.
+- Implemented RMSNorm, SwiGLU, causal multi-head self-attention, RoPE, and a
+  decoder-only Transformer language model in PyTorch.
+- Implemented AdamW training, gradient clipping, warmup, cosine learning-rate
+  decay, checkpoint save/load, evaluation, and top-k sampling.
+- Built reproducible smoke-test pipelines and logged metrics for controlled
+  comparisons.
+
+## Best experimental result
+
+| Configuration | Value |
+| --- | ---: |
+| Dataset | TinyStories, 100 MB train / 10 MB validation |
+| Tokenizer | BPE, vocabulary size 5,000 |
+| Model | 6 Transformer layers, 1,624,800 parameters |
+| Training | 5,000 steps, cosine decay, max LR `6e-4` |
+| Final validation loss | `2.7640` |
+| Final perplexity | `15.86` |
+
+The model generated multi-sentence TinyStories-style continuations with
+recognizable characters, locations, and short narrative structure. These are
+small-scale educational experiments, not claims of production-quality text
+generation.
+
+## What I learned
+
+1. **Tokenization changes the learning problem.** BPE produces a more
+   efficient sequence than byte-level modeling and makes generated text easier
+   to interpret.
+2. **Optimization is a first-class design choice.** Warmup and cosine decay
+   stabilized training, while the learning-rate sweep showed that too small a
+   rate under-trained the model and too large a rate caused instability.
+3. **Capacity and data interact.** Increasing depth from 2 to 4 to 6 layers
+   improved the validation curve, while more data and training steps improved
+   longer generations.
+4. **Evaluation needs more than one number.** I tracked train loss,
+   validation loss, perplexity, learning-rate schedules, checkpoints, and
+   qualitative samples together.
+
+## Selected experiments
+
+### Learning-rate ablation
+
+![Learning-rate ablation](experiments/smoketest_lr_ablation_comparison.png)
+
+With the same tokenizer, data, model, seed, and 2,000-step budget, the
+`6e-4 -> 6e-5` schedule reached validation perplexity `27.77`, compared with
+`41.53` for the baseline `3e-4 -> 3e-5` schedule and `97.42` for the low-rate
+run.
+
+### Training curves and tuning
+
+![Training loss curve](experiments/smoketest_rope_20mb_loss_curve_2000steps.png)
+
+Additional vocabulary and learning-rate sweeps are shown in
+[`artifacts/tuning/`](artifacts/tuning/). The complete experiment log and
+per-step metrics are available in
+[`experiments/SMOKETEST_RESULTS.md`](experiments/SMOKETEST_RESULTS.md) and the
+[`experiments/`](experiments/) directory. Large raw datasets and checkpoints
+are intentionally excluded from this public repository.
+
+## Repository layout
+
+```text
+cs336_basics/   tokenizer, Transformer modules, and training/evaluation scripts
+experiments/    experiment drivers, metrics, plots, and result summaries
+artifacts/      compact tokenizer and tuning artifacts
+tests/          assignment tests and adapters
 ```
-and the environment will be automatically solved and activated when necessary.
 
-### Run unit tests
+## Reproduction
 
-
-```sh
+```bash
+uv sync
 uv run pytest
+uv run python cs336_basics/train_bpe_lm_smoketest.py --help
 ```
 
-Initially, all tests should fail with `NotImplementedError`s.
-To connect your implementation to the tests, complete the
-functions in [./tests/adapters.py](./tests/adapters.py).
-
-### Download data
-Download the TinyStories data and a subsample of OpenWebText
-
-``` sh
-mkdir -p data
-cd data
-
-wget https://huggingface.co/datasets/roneneldan/TinyStories/resolve/main/TinyStoriesV2-GPT4-train.txt
-wget https://huggingface.co/datasets/roneneldan/TinyStories/resolve/main/TinyStoriesV2-GPT4-valid.txt
-
-wget https://huggingface.co/datasets/stanford-cs336/owt-sample/resolve/main/owt_train.txt.gz
-gunzip owt_train.txt.gz
-wget https://huggingface.co/datasets/stanford-cs336/owt-sample/resolve/main/owt_valid.txt.gz
-gunzip owt_valid.txt.gz
-
-cd ..
-```
-
+This repository is an educational implementation based on the Stanford CS336
+course materials. Please respect the course's academic-integrity and
+redistribution policies.
