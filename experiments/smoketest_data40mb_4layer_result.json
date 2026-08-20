@@ -1,0 +1,19 @@
+{
+  "label": "smoketest",
+  "run_name": "smoketest_data40mb_4layer",
+  "architecture": "rope",
+  "schedule": {
+    "total_steps": 2000,
+    "max_lr": 0.0006,
+    "min_lr": 6e-05,
+    "warmup_steps": 100
+  },
+  "steps": 2000,
+  "parameters": 827232,
+  "first_loss": 7.732913017272949,
+  "final_train_loss": 3.0904595851898193,
+  "validation_loss": 3.2067960262298585,
+  "perplexity": 24.699821730762718,
+  "elapsed_seconds": 82.14076187800038,
+  "sample": "Once upon a time, there was a little girl named Lily. She was very scared. Her mom could do it! The dog would play with the park to make things to be mad.\nThe moral of the tree, the park, the door and the box and the boy's house to the park. They had fun together. They all looked forgetdive and had fun.\n<|endoftext|>"
+}

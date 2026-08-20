@@ -1,0 +1,19 @@
+{
+  "label": "smoketest",
+  "run_name": "smoketest_expB_40mb_vocab5000_4layer_5000steps",
+  "architecture": "rope",
+  "schedule": {
+    "total_steps": 5000,
+    "max_lr": 0.0006,
+    "min_lr": 6e-05,
+    "warmup_steps": 250
+  },
+  "steps": 5000,
+  "parameters": 1403232,
+  "first_loss": 8.622759819030762,
+  "final_train_loss": 3.0284550189971924,
+  "validation_loss": 2.8125975036621096,
+  "perplexity": 16.65311862450385,
+  "elapsed_seconds": 279.33610266100004,
+  "sample": "Once upon a time, there was a little boy named Tim. Tim loved to eat food and play with his friends. One day, Tim found a big box in the town. He was very good at the party.\nTim and his friends were safe. They were so happy. They thanked the little boy for helping the little girl. The girl learned a lesson that day, and it was always there for the duck"
+}

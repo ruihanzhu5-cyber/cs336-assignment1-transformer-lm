@@ -1,0 +1,19 @@
+{
+  "label": "smoketest",
+  "run_name": "smoketest_data40mb_4layer_3000steps",
+  "architecture": "rope",
+  "schedule": {
+    "total_steps": 3000,
+    "max_lr": 0.0006,
+    "min_lr": 6e-05,
+    "warmup_steps": 150
+  },
+  "steps": 3000,
+  "parameters": 827232,
+  "first_loss": 7.732913017272949,
+  "final_train_loss": 2.9346563816070557,
+  "validation_loss": 2.966383867263794,
+  "perplexity": 19.421561516235496,
+  "elapsed_seconds": 123.6876364539994,
+  "sample": "Once upon a time, there was a little dog named Max. Max lived in a big hole in a big tree. Max was very happy. He wanted to play with his mom. It had a big surprise.\" Sue loved the ball and looked at the table. They were sad and loved to play.\nThen, a little bird saw a big bark in the sky. The bird had anxible mot"
+}

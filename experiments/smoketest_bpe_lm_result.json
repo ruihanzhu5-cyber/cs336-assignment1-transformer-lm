@@ -1,0 +1,12 @@
+{
+  "label": "smoketest",
+  "architecture": "rope",
+  "steps": 2000,
+  "parameters": 605664,
+  "first_loss": 0.0,
+  "final_train_loss": 3.739884853363037,
+  "validation_loss": 3.8141625452041628,
+  "perplexity": 45.338771308306285,
+  "elapsed_seconds": 38.766060688999914,
+  "sample": "Once upon a time, there was a big tree. I would have a new. \"No, I give you have a big box. She were, the red fan and the park, but it was very happy that she felt fun in the park.\n<|endoftext|>"
+}

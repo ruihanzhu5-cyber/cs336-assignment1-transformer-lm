@@ -1,0 +1,10 @@
+{
+  "label": "smoketest",
+  "input": "/tmp/cs336-smoketest/train40mb.txt",
+  "input_bytes": 40000000,
+  "vocab_size": 5000,
+  "merges": 4743,
+  "elapsed_seconds": 8.406,
+  "sample_token_count": 12,
+  "roundtrip_ok": true
+}

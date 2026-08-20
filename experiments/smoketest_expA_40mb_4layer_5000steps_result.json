@@ -1,0 +1,19 @@
+{
+  "label": "smoketest",
+  "run_name": "smoketest_expA_40mb_4layer_5000steps",
+  "architecture": "rope",
+  "schedule": {
+    "total_steps": 5000,
+    "max_lr": 0.0006,
+    "min_lr": 6e-05,
+    "warmup_steps": 250
+  },
+  "steps": 5000,
+  "parameters": 827232,
+  "first_loss": 7.732913017272949,
+  "final_train_loss": 2.6206448078155518,
+  "validation_loss": 2.784710922241211,
+  "perplexity": 16.195135546529425,
+  "elapsed_seconds": 205.27769568199983,
+  "sample": "Once upon a time there was a little boy named Tim. Tim was a girl who loved to play with her mom and her mom. One day, Tim's mom was playing with shellbar. They wanted to play, but they did not know what to do.\nBella was sad, but then he started to cry. He tried to reach the dishward, but it was too heavy."
+}

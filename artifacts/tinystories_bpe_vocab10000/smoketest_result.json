@@ -1,0 +1,10 @@
+{
+  "label": "smoketest",
+  "input": "data/TinyStoriesV2-GPT4-train.txt",
+  "input_bytes": 2227753162,
+  "vocab_size": 10000,
+  "merges": 9743,
+  "elapsed_seconds": 455.917,
+  "sample_token_count": 12,
+  "roundtrip_ok": true
+}

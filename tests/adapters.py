@@ -29,7 +29,7 @@ def run_linear(
         Float[Tensor, "... d_out"]: The transformed output of your linear module.
     """
 
-    raise NotImplementedError
+    return in_features @ weights.T
 
 
 def run_embedding(
@@ -51,7 +51,7 @@ def run_embedding(
         Float[Tensor, "... d_model"]: Batch of embeddings returned by your Embedding layer.
     """
 
-    raise NotImplementedError
+    return weights[token_ids]
 
 
 def run_swiglu(
@@ -83,7 +83,9 @@ def run_swiglu(
     # swiglu.w1.weight.data = w1_weight
     # swiglu.w2.weight.data = w2_weight
     # swiglu.w3.weight.data = w3_weight
-    raise NotImplementedError
+    x1 = in_features @ w1_weight.T
+    x3 = in_features @ w3_weight.T
+    return (torch.nn.functional.silu(x1) * x3) @ w2_weight.T
 
 
 def run_scaled_dot_product_attention(
@@ -104,7 +106,11 @@ def run_scaled_dot_product_attention(
     Returns:
         Float[Tensor, " ... queries d_v"]: Output of SDPA
     """
-    raise NotImplementedError
+    scale = Q.shape[-1] ** -0.5
+    scores = Q @ K.transpose(-2, -1) * scale
+    if mask is not None:
+        scores = scores.masked_fill(~mask, -torch.inf)
+    return torch.softmax(scores, dim=-1) @ V
 
 
 def run_multihead_self_attention(
@@ -138,7 +144,12 @@ def run_multihead_self_attention(
         Float[Tensor, " ... sequence_length d_model"]: Tensor with the output of running your optimized, batched multi-headed attention
         implementation with the given QKV projection weights and input features.
     """
-    raise NotImplementedError
+    head_dim = d_model // num_heads
+    q = (in_features @ q_proj_weight.T).reshape(*in_features.shape[:-1], num_heads, head_dim).transpose(-3, -2)
+    k = (in_features @ k_proj_weight.T).reshape(*in_features.shape[:-1], num_heads, head_dim).transpose(-3, -2)
+    v = (in_features @ v_proj_weight.T).reshape(*in_features.shape[:-1], num_heads, head_dim).transpose(-3, -2)
+    out = run_scaled_dot_product_attention(q, k, v, torch.tril(torch.ones(in_features.shape[-2], in_features.shape[-2], dtype=torch.bool, device=in_features.device)))
+    return out.transpose(-3, -2).reshape(*in_features.shape[:-1], d_model) @ o_proj_weight.T
 
 
 def run_multihead_self_attention_with_rope(
@@ -178,7 +189,17 @@ def run_multihead_self_attention_with_rope(
         Float[Tensor, " ... sequence_length d_model"]: Tensor with the output of running your optimized, batched multi-headed attention
         implementation with the given QKV projection weights and input features.
     """
-    raise NotImplementedError
+    positions = token_positions if token_positions is not None else torch.arange(in_features.shape[-2], device=in_features.device).expand(in_features.shape[:-1])
+    head_dim = d_model // num_heads
+    q = (in_features @ q_proj_weight.T).reshape(*in_features.shape[:-1], num_heads, head_dim).transpose(-3, -2)
+    k = (in_features @ k_proj_weight.T).reshape(*in_features.shape[:-1], num_heads, head_dim).transpose(-3, -2)
+    v = (in_features @ v_proj_weight.T).reshape(*in_features.shape[:-1], num_heads, head_dim).transpose(-3, -2)
+    pos = positions.unsqueeze(1)
+    q = run_rope(head_dim, theta, max_seq_len, q, pos)
+    k = run_rope(head_dim, theta, max_seq_len, k, pos)
+    mask = torch.tril(torch.ones(in_features.shape[-2], in_features.shape[-2], dtype=torch.bool, device=in_features.device))
+    out = run_scaled_dot_product_attention(q, k, v, mask)
+    return out.transpose(-3, -2).reshape(*in_features.shape[:-1], d_model) @ o_proj_weight.T
 
 
 def run_rope(
@@ -200,7 +221,13 @@ def run_rope(
     Returns:
         Float[Tensor, " ... sequence_length d_k"]: Tensor with RoPEd input.
     """
-    raise NotImplementedError
+    if d_k % 2: raise ValueError("d_k must be even")
+    inv = theta ** (-torch.arange(0, d_k, 2, device=in_query_or_key.device, dtype=torch.float32) / d_k)
+    angles = token_positions.to(inv.dtype).unsqueeze(-1) * inv
+    c, s = angles.cos(), angles.sin()
+    x = in_query_or_key
+    even, odd = x[..., 0::2], x[..., 1::2]
+    return torch.stack((even*c - odd*s, even*s + odd*c), dim=-1).flatten(-2).to(x.dtype)
 
 
 def run_transformer_block(
@@ -273,7 +300,12 @@ def run_transformer_block(
         Float[Tensor, "batch sequence_length d_model"] Tensor with the output of
         running the Transformer block on the input features while using RoPE.
     """
-    raise NotImplementedError
+    x = in_features
+    a = run_multihead_self_attention_with_rope(d_model, num_heads, max_seq_len, theta,
+        weights["attn.q_proj.weight"], weights["attn.k_proj.weight"], weights["attn.v_proj.weight"], weights["attn.output_proj.weight"],
+        run_rmsnorm(d_model, 1e-5, weights["ln1.weight"], x))
+    x = x + a
+    return x + run_swiglu(d_model, d_ff, weights["ffn.w1.weight"], weights["ffn.w2.weight"], weights["ffn.w3.weight"], run_rmsnorm(d_model, 1e-5, weights["ln2.weight"], x))
 
 
 def run_transformer_lm(
@@ -355,7 +387,13 @@ def run_transformer_lm(
         Float[Tensor, "batch_size sequence_length vocab_size"]: Tensor with the predicted unnormalized
         next-word distribution for each token.
     """
-    raise NotImplementedError
+    x = weights["token_embeddings.weight"][in_indices]
+    for layer in range(num_layers):
+        prefix = f"layers.{layer}."
+        lw = {k[len(prefix):]: v for k, v in weights.items() if k.startswith(prefix)}
+        x = run_transformer_block(d_model, num_heads, d_ff, context_length, rope_theta, lw, x)
+    x = run_rmsnorm(d_model, 1e-5, weights["ln_final.weight"], x)
+    return x @ weights["lm_head.weight"].T
 
 
 def run_rmsnorm(
@@ -378,7 +416,8 @@ def run_rmsnorm(
         Float[Tensor,"... d_model"]: Tensor of with the same shape as `in_features` with the output of running
         RMSNorm of the `in_features`.
     """
-    raise NotImplementedError
+    x = in_features.float()
+    return (x * torch.rsqrt(x.square().mean(dim=-1, keepdim=True) + eps) * weights).to(in_features.dtype)
 
 
 def run_silu(in_features: Float[Tensor, " ..."]) -> Float[Tensor, " ..."]:
@@ -392,7 +431,7 @@ def run_silu(in_features: Float[Tensor, " ..."]) -> Float[Tensor, " ..."]:
         Float[Tensor,"..."]: of with the same shape as `in_features` with the output of applying
         SiLU to each element.
     """
-    raise NotImplementedError
+    return torch.nn.functional.silu(in_features)
 
 
 def run_get_batch(
@@ -415,7 +454,10 @@ def run_get_batch(
         is the sampled input sequences, and the second tuple item is the corresponding
         language modeling labels.
     """
-    raise NotImplementedError
+    starts = torch.randint(0, len(dataset) - context_length, (batch_size,))
+    x = torch.stack([torch.as_tensor(dataset[i:i + context_length], dtype=torch.long) for i in starts]).to(device)
+    y = torch.stack([torch.as_tensor(dataset[i + 1:i + context_length + 1], dtype=torch.long) for i in starts]).to(device)
+    return x, y
 
 
 def run_softmax(in_features: Float[Tensor, " ..."], dim: int) -> Float[Tensor, " ..."]:
@@ -431,7 +473,7 @@ def run_softmax(in_features: Float[Tensor, " ..."], dim: int) -> Float[Tensor, "
         Float[Tensor, "..."]: Tensor of with the same shape as `in_features` with the output of
         softmax normalizing the specified `dim`.
     """
-    raise NotImplementedError
+    return torch.softmax(in_features, dim=dim)
 
 
 def run_cross_entropy(
@@ -449,7 +491,7 @@ def run_cross_entropy(
     Returns:
         Float[Tensor, ""]: The average cross-entropy loss across examples.
     """
-    raise NotImplementedError
+    return torch.nn.functional.cross_entropy(inputs, targets)
 
 
 def run_gradient_clipping(parameters: Iterable[torch.nn.Parameter], max_l2_norm: float) -> None:
@@ -461,14 +503,16 @@ def run_gradient_clipping(parameters: Iterable[torch.nn.Parameter], max_l2_norm:
 
     The gradients of the parameters (parameter.grad) should be modified in-place.
     """
-    raise NotImplementedError
+    params = [p for p in parameters if p.grad is not None]
+    if params:
+        torch.nn.utils.clip_grad_norm_(params, max_l2_norm)
 
 
 def get_adamw_cls() -> Any:
     """
     Returns a torch.optim.Optimizer that implements AdamW.
     """
-    raise NotImplementedError
+    return torch.optim.AdamW
 
 
 def run_get_lr_cosine_schedule(
@@ -496,7 +540,11 @@ def run_get_lr_cosine_schedule(
     Returns:
         Learning rate at the given iteration under the specified schedule.
     """
-    raise NotImplementedError
+    import math
+    if it < warmup_iters: return max_learning_rate * it / warmup_iters
+    if it >= cosine_cycle_iters: return min_learning_rate
+    p = (it - warmup_iters) / (cosine_cycle_iters - warmup_iters)
+    return min_learning_rate + 0.5 * (max_learning_rate-min_learning_rate) * (1+math.cos(math.pi*p))
 
 
 def run_save_checkpoint(
@@ -515,7 +563,7 @@ def run_save_checkpoint(
             we've completed.
         out (str | os.PathLike | BinaryIO | IO[bytes]): Path or file-like object to serialize the model, optimizer, and iteration to.
     """
-    raise NotImplementedError
+    torch.save({'model': model.state_dict(), 'optimizer': optimizer.state_dict(), 'iteration': iteration}, out)
 
 
 def run_load_checkpoint(
@@ -536,7 +584,9 @@ def run_load_checkpoint(
     Returns:
         int: the previously-serialized number of iterations.
     """
-    raise NotImplementedError
+    state = torch.load(src, map_location='cpu')
+    model.load_state_dict(state['model']); optimizer.load_state_dict(state['optimizer'])
+    return int(state['iteration'])
 
 
 def get_tokenizer(
@@ -559,7 +609,13 @@ def get_tokenizer(
     Returns:
         A BPE tokenizer that uses the provided vocab, merges, and special tokens.
     """
-    raise NotImplementedError
+    from cs336_basics.tokenizer import Tokenizer
+
+    return Tokenizer(
+        vocab=vocab,
+        merges=merges,
+        special_tokens=special_tokens,
+    )
 
 
 def run_train_bpe(
@@ -589,4 +645,11 @@ def run_train_bpe(
                 representing that <token1> was merged with <token2>.
                 Merges are ordered by order of creation.
     """
-    raise NotImplementedError
+    from cs336_basics.tokenizer import train_bpe
+
+    return train_bpe(
+        input_path=input_path,
+        vocab_size=vocab_size,
+        special_tokens=special_tokens,
+        **kwargs,
+    )

@@ -1,0 +1,19 @@
+{
+  "label": "smoketest",
+  "run_name": "smoketest_lr_low",
+  "architecture": "rope",
+  "schedule": {
+    "total_steps": 2000,
+    "max_lr": 0.0001,
+    "min_lr": 1e-05,
+    "warmup_steps": 100
+  },
+  "steps": 2000,
+  "parameters": 605664,
+  "first_loss": 7.787751197814941,
+  "final_train_loss": 4.560216426849365,
+  "validation_loss": 4.579028625488281,
+  "perplexity": 97.41971720085539,
+  "elapsed_seconds": 55.01375547099997,
+  "sample": "Once upon a time, but it. Tim loved to play with his friends. We will the sun smiled and asked and said, but he of a time, you, but he puteer. They saw a time, Tim's be!\"\nOnce upon a time, there was a time, and the bird. And the bird started to play with his mom.\n<|endoftext|>"
+}

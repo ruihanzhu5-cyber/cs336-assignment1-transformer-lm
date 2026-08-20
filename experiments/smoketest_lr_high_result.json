@@ -1,0 +1,19 @@
+{
+  "label": "smoketest",
+  "run_name": "smoketest_lr_high",
+  "architecture": "rope",
+  "schedule": {
+    "total_steps": 2000,
+    "max_lr": 0.0006,
+    "min_lr": 6e-05,
+    "warmup_steps": 100
+  },
+  "steps": 2000,
+  "parameters": 605664,
+  "first_loss": 7.787751197814941,
+  "final_train_loss": 3.2662642002105713,
+  "validation_loss": 3.324134979248047,
+  "perplexity": 27.77496232941391,
+  "elapsed_seconds": 46.72646964799969,
+  "sample": "Once upon a time, there was a little dog named Sue. Tim lived in a small house with his toy car and said, \"Tom! Can you take you like to get the ter?\" she said, \"Yes, Tim. And they can use the bird.\"\n\"Hour is a moment!\" Tim and Sam smiled. Tim was happy from the pond in the top of the boy. He wanted to"
+}

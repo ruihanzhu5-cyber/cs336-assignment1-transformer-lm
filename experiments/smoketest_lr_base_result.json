@@ -1,0 +1,19 @@
+{
+  "label": "smoketest",
+  "run_name": "smoketest_lr_base",
+  "architecture": "rope",
+  "schedule": {
+    "total_steps": 2000,
+    "max_lr": 0.0003,
+    "min_lr": 3e-05,
+    "warmup_steps": 100
+  },
+  "steps": 2000,
+  "parameters": 605664,
+  "first_loss": 7.787751197814941,
+  "final_train_loss": 3.7022249698638916,
+  "validation_loss": 3.7263803052902222,
+  "perplexity": 41.52851523134532,
+  "elapsed_seconds": 47.70022529200014,
+  "sample": "Once upon a time, there was a good dog named Tim. Tim lived in the best of the cat. Tim decided to play with her.\nTim was sad, but he put it. One day, Tom lived in the sky. The big tree was scareding. Jica wanted to the sun and started to the bird. Tim went to play with the bad and saw a boy named the tree."
+}

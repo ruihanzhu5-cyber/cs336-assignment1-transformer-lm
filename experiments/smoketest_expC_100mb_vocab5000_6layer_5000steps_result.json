@@ -1,0 +1,19 @@
+{
+  "label": "smoketest",
+  "run_name": "smoketest_expC_100mb_vocab5000_6layer_5000steps",
+  "architecture": "rope",
+  "schedule": {
+    "total_steps": 5000,
+    "max_lr": 0.0006,
+    "min_lr": 6e-05,
+    "warmup_steps": 250
+  },
+  "steps": 5000,
+  "parameters": 1624800,
+  "first_loss": 8.675451278686523,
+  "final_train_loss": 2.7406165599823,
+  "validation_loss": 2.763962845802307,
+  "perplexity": 15.862579515133364,
+  "elapsed_seconds": 360.46777570300037,
+  "sample": "Once upon a time, there was a little girl named Lily. She was a very creative girl who liked to play and fly. One day, Lily and her friend, Tom saw a little girl playing in the park. They liked to play through the sand.\nAs they played, they saw a big tree and had a picture from a tree. The sun was shining and the tree lived on a tree. The tree"
+}

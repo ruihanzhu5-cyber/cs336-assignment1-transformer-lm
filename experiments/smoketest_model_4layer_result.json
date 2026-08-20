@@ -1,0 +1,19 @@
+{
+  "label": "smoketest",
+  "run_name": "smoketest_model_4layer",
+  "architecture": "rope",
+  "schedule": {
+    "total_steps": 2000,
+    "max_lr": 0.0006,
+    "min_lr": 6e-05,
+    "warmup_steps": 100
+  },
+  "steps": 2000,
+  "parameters": 827232,
+  "first_loss": 7.736865997314453,
+  "final_train_loss": 3.1267776489257812,
+  "validation_loss": 3.1853137540817262,
+  "perplexity": 24.17487218088466,
+  "elapsed_seconds": 90.33212378000007,
+  "sample": "Once upon a time, there was a little girl named Lily. She was very scared. She was so excited too! The dog would play with the bird.\nOne day, something unexpected happened. Tray to the park and laughed. She was happy to do. They learned a to play with us. He wanted to do it.\nBut then, a small bird saw his dad, she went to the"
+}
